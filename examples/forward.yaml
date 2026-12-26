@@ -1,0 +1,23 @@
+# Replace collector.example.com and the CA path, then supply TOKEN through the environment.
+receivers:
+  otlp:
+    protocols:
+      grpc: {endpoint: 127.0.0.1:4317}
+      http: {endpoint: 127.0.0.1:4318}
+processors:
+  memory_limiter: {limit_mib: 512}
+  batch: {send_batch_size: 8192, timeout: 200ms}
+exporters:
+  otlp_grpc:
+    endpoint: collector.example.com:4317
+    tls: {ca_file: /etc/ssl/cert.pem}  # the CA bundle that signed the backend
+    headers: {authorization: "Bearer ${env:TOKEN}"}
+  debug: {verbosity: basic}
+extensions:
+  health_check: {endpoint: 127.0.0.1:13133}
+service:
+  extensions: [health_check]
+  telemetry: {metrics: {address: 127.0.0.1:8888}}
+  pipelines:
+    traces: {receivers: [otlp], processors: [memory_limiter, batch], exporters: [otlp_grpc]}
+    logs:   {receivers: [otlp], processors: [memory_limiter, batch], exporters: [otlp_grpc, debug]}

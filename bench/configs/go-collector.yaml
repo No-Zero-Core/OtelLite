@@ -1,0 +1,44 @@
+# Stock Go Collector (otelcorecol v0.166.0) in the recommended production shape:
+# memory_limiter -> batch, OTLP/HTTP in and out. Internal telemetry metrics are switched off so the
+# baseline is not charged for work the other two implementations don't do.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: ${env:OTEL_LISTEN}
+      grpc:
+        endpoint: ${env:OTEL_GRPC_LISTEN:-127.0.0.1:4317}
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+  batch:
+    send_batch_size: 8192
+    timeout: 200ms
+exporters:
+  otlp_http:
+    endpoint: ${env:OTEL_EXPORT}
+    compression: ${env:OTEL_COMPRESSION}
+    encoding: ${env:OTEL_ENCODING:-proto}
+    sending_queue:
+      num_consumers: 10
+service:
+  telemetry:
+    metrics:
+      level: none
+    logs:
+      level: warn
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http]

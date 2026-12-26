@@ -1,0 +1,10 @@
+OtelLite
+Copyright 2026 OtelLite contributors
+
+OtelLite is an independent implementation of the OpenTelemetry Protocol.
+Its wire schema uses field definitions from opentelemetry-proto, published by
+the OpenTelemetry Authors under the Apache License, Version 2.0.
+
+The HTTP/2 static and Huffman tables are generated from the Go Authors'
+golang.org/x/net/http2/hpack data. See THIRD_PARTY_NOTICES.md for attribution
+and applicable third-party terms.

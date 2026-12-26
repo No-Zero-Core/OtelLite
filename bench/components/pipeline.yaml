@@ -1,0 +1,81 @@
+receivers:
+  otlp:
+    protocols:
+      http: {endpoint: "127.0.0.1:4318"}
+      grpc: {endpoint: "127.0.0.1:4317"}
+
+processors:
+  memory_limiter: {check_interval: 1s, limit_mib: 512, spike_limit_mib: 128}
+  k8sattributes: {passthrough: true}
+  resourcedetection: {detectors: [env], override: false}
+  resource:
+    attributes: [{key: bench.region, action: upsert, value: local}]
+  attributes:
+    actions: [{key: bench.source, action: upsert, value: checkout}]
+  filter:
+    traces:
+      span: ['name == "health"']
+      spanevent: ['name == "cache.miss"']
+    logs:
+      log_record: ['severity_number < 9']
+  transform:
+    trace_statements:
+      - 'set(span.attributes["bench.route"], span.attributes["bench.source"])'
+    log_statements:
+      - 'set(log.attributes["bench.route"], log.attributes["bench.source"])'
+  probabilistic_sampler: {sampling_percentage: 100, mode: hash_seed, hash_seed: 1}
+  tail_sampling:
+    decision_wait: 1s
+    num_traces: 50000
+    decision_cache: {sampled_cache_size: 8192}
+    policies: [{name: keep, type: always_sample}]
+  batch: {send_batch_size: 8192, timeout: 200ms}
+  batch/metrics: {send_batch_size: 1024, timeout: 200ms}
+
+connectors:
+  forward: {}
+  routing/traces:
+    table:
+      - context: span
+        condition: 'attributes["bench.route"] == "checkout"'
+        pipelines: [traces/output]
+  routing/logs:
+    table:
+      - context: log
+        condition: 'attributes["bench.route"] == "checkout"'
+        pipelines: [logs/output]
+  count:
+    spans:
+      bench.spans: {description: "Accepted spans"}
+    logs:
+      bench.logs: {description: "Accepted log records"}
+
+exporters:
+  otlp_http:
+    endpoint: http://127.0.0.1:5318
+    compression: none
+    sending_queue: {num_consumers: 10}
+  otlp_http/count:
+    endpoint: http://127.0.0.1:5319
+    compression: none
+    encoding: json
+    sending_queue: {num_consumers: 2}
+
+service:
+  telemetry:
+    metrics: {level: none}
+    logs: {level: warn}
+  pipelines:
+    traces/input:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, resourcedetection, resource, attributes, filter, transform, probabilistic_sampler]
+      exporters: [forward, count]
+    traces/route: {receivers: [forward], exporters: [routing/traces]}
+    traces/output: {receivers: [routing/traces], processors: [tail_sampling, batch], exporters: [otlp_http]}
+    logs/input:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, resourcedetection, resource, attributes, filter, transform, probabilistic_sampler]
+      exporters: [forward, count]
+    logs/route: {receivers: [forward], exporters: [routing/logs]}
+    logs/output: {receivers: [routing/logs], processors: [batch], exporters: [otlp_http]}
+    metrics/count: {receivers: [count], processors: [batch/metrics], exporters: [otlp_http/count]}

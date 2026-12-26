@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.sln text eol=crlf
+*.sh text eol=lf
+*.csv text eol=lf
+cpp/src/hpack_tables.hpp linguist-generated=true
+dotnet/src/OtelLite/Http2/HpackTables.cs linguist-generated=true

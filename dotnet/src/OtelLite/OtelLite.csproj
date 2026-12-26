@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>otelcol-dotnet</AssemblyName>
+    <RootNamespace>OtelLite</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>  <!-- native codec calls (Codecs.cs) -->
+
+    <!-- The pool owns the large buffers. Use a single managed heap for the
+         remaining short-lived request objects. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>  <!-- readable exception messages (e.g. TLS failures) -->
+    <TieredPGO>true</TieredPGO>
+
+    <!-- `dotnet publish -p:PublishAot=true` builds a NativeAOT binary; the code is trim/AOT safe. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- Homebrew's source-built .NET links NativeAOT binaries against OpenSSL and Brotli but does not
+       pass Homebrew's library directory to the linker. -->
+  <ItemGroup Condition="'$(PublishAot)' == 'true' And Exists('/opt/homebrew/lib/libssl.dylib')">
+    <LinkerArg Include="-L/opt/homebrew/lib" />
+  </ItemGroup>
+
+  <!-- Build only the shared component library. Copy it transitively to test and publish output. -->
+  <PropertyGroup>
+    <CppRoot>$(MSBuildThisFileDirectory)../../../cpp</CppRoot>
+    <ComponentBuild>$(CppRoot)/build-components</ComponentBuild>
+    <ComponentFile>libotel_components.so</ComponentFile>
+    <ComponentFile Condition="$([MSBuild]::IsOSPlatform('OSX'))">libotel_components.dylib</ComponentFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(ComponentBuild)/$(ComponentFile)" Link="$(ComponentFile)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildComponents" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Condition="!Exists('$(ComponentBuild)/CMakeCache.txt')" Command="cmake -S &quot;$(CppRoot)&quot; -B &quot;$(ComponentBuild)&quot; -DCMAKE_BUILD_TYPE=Release -DOTL_NATIVE=OFF" />
+    <Exec Command="cmake --build &quot;$(ComponentBuild)&quot; --target otel_components --parallel 4" />
+  </Target>
+</Project>
