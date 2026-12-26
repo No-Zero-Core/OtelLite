@@ -2,6 +2,21 @@
 
 Keep the extracted directory together. Run one collector at a time from this directory. The .NET JIT and NativeAOT packages include their runtime and native component library.
 
+## Choose an archive
+
+Download `SHA256SUMS` and the archive for your platform from [Releases](https://github.com/No-Zero-Core/OtelLite/releases). Choose `linux-x64` or `linux-arm64` for Ubuntu 24.04, or `osx-arm64` for macOS 26 or later on Apple Silicon.
+
+For example, to verify and unpack the C++ build on Linux x64, run the following in the download directory.
+
+```sh
+archive=otellite-cpp-linux-x64.tar.gz
+grep -F "  $archive" SHA256SUMS | sha256sum --check - &&
+  tar -xzf "$archive" &&
+  cd "${archive%.tar.gz}"
+```
+
+On macOS, set `archive` to the downloaded filename and replace `sha256sum --check -` with `shasum -a 256 -c -`.
+
 ## Runtime dependencies
 
 On Ubuntu 24.04, install the following packages.

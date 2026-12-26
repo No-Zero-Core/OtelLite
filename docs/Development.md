@@ -1,6 +1,6 @@
 # Build and test
 
-Run the commands from the repository root. The release targets are Ubuntu 24.04 on x64 and ARM64, and macOS on Apple Silicon. The C++ build requires a C++20 compiler and CMake 3.20 or later. The .NET host also builds a C++ library.
+Run the commands from the repository root. The release targets are Ubuntu 24.04 on x64 and ARM64, and macOS 26 on Apple Silicon. The C++ build requires a C++20 compiler and CMake 3.20 or later. The .NET host also builds a C++ library.
 
 ## Prerequisites
 
@@ -12,7 +12,7 @@ sudo apt-get install -y build-essential clang cmake ninja-build libssl-dev zlib1
   libyaml-dev libzstd-dev libsnappy-dev liblz4-dev python3 openssl
 ```
 
-On Apple Silicon use Xcode Command Line Tools, Python 3 and Homebrew.
+On Apple Silicon use macOS 26 or later, Xcode 26 or newer Command Line Tools, Python 3 and Homebrew. The OTLP JSON parser needs the floating-point overload of `std::from_chars`.
 
 ```sh
 brew install cmake ninja openssl@3 zstd snappy lz4 libyaml
