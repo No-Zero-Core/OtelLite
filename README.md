@@ -2,9 +2,39 @@
 
 OtelLite is an independent OTLP collector for traces, metrics, logs and development profiles. It receives telemetry over HTTP or gRPC, processes and routes it through YAML pipelines, and exports it with batching, retries and optional disk queues.
 
-Choose a C++ executable or a .NET 10 host. Both use the same processors and connectors. The .NET host handles OTLP, routing, batching, queues and shutdown in managed code. Its JIT and NativeAOT packages include the native component library.
+Choose C++, .NET 10 JIT or .NET 10 NativeAOT. All three share the same processors and connectors. The .NET builds keep the collector core in managed code and include the native component library.
 
-[Quickstart](#quickstart) · [Configuration](docs/Configuration.md) · [Build and test](docs/Development.md) · [Architecture](docs/Architecture.md) · [Benchmarks](docs/benchmarks/README.md)
+[Quickstart](#quickstart) · [Performance](#performance) · [Configuration](docs/Configuration.md) · [Build and test](docs/Development.md) · [Architecture](docs/Architecture.md)
+
+## Why I built OtelLite
+
+I manage a lot of systems. What surprised me was how quickly the logs from all their components added up. The logs I relied on to troubleshoot problems had started to cause a few of their own.
+
+I wanted a collector that could keep up with that volume while leaving more CPU and memory for the applications I run. I also wanted to know how many records actually reached their destination with filtering, routing and batching turned on. If you've run into the same problem, I hope OtelLite helps.
+
+## Performance
+
+In a [pipeline with processors and connectors enabled](bench/components/pipeline.yaml), OtelLite delivered **3.67× to 4.05× as many log records per second** as OpenTelemetry Collector Contrib v0.166.0 (Go).
+
+| Collector | Protobuf logs delivered/s | Throughput vs Go | Peak memory | CPU seconds per million logs |
+| --- | ---: | ---: | ---: | ---: |
+| Go Contrib | 846,862 | 1.00× | 342.2 MiB | 5.05 |
+| OtelLite C++ | 3,350,575 | 3.96× | 32.3 MiB | 1.28 |
+| OtelLite .NET JIT | 3,432,241 | 4.05× | 125.1 MiB | 1.36 |
+| OtelLite .NET NativeAOT | 3,108,749 | 3.67× | 73.5 MiB | 1.51 |
+
+.NET JIT delivered the most logs per second. C++ had the lowest peak memory and used the least CPU time per million logs. NativeAOT delivered 91% of JIT's throughput with 41% less peak memory.
+
+I set two stretch goals for OtelLite against Go.
+
+- **Cut peak memory by 50%.** All three editions used less than half of Go's median peak memory in each of the eight workloads.
+- **Reach 100× throughput.** The log and trace tests reached **2.52× to 6.22×** Go's throughput at saturation. The 100× goal remains open.
+
+The table shows medians from three saturation trials per collector on an Apple M4 with 16 GB of memory and 64 concurrent connections. Both the destination and the count connector accounted for every log sent during the timed trials. Throughput includes the time to drain both outputs. Memory is the collector's sampled peak macOS physical footprint.
+
+These tests used December 2026 development builds. The trace tests reused IDs, so the tail sampler could reuse earlier decisions. Results for workloads with mostly new trace IDs may differ.
+
+[Benchmark setup and limitations](docs/benchmarks/README.md) · [All workloads](docs/benchmarks/Comparison.csv) · [Individual trials](docs/benchmarks/Trials.csv)
 
 ## Quickstart
 
