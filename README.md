@@ -1,14 +1,12 @@
 # OtelLite
 
-An OTLP collector for logs, traces, metrics and development profiles. Available in C++, .NET 10 JIT and NativeAOT.
+OtelLite is an independent OpenTelemetry Protocol (OTLP) collector for logs, traces, metrics and development profiles. YAML pipelines connect HTTP and gRPC receivers to processors, connectors and exporters.
 
 [Downloads](https://github.com/No-Zero-Core/OtelLite/releases) · [Configuration](docs/Configuration.md) · [Build and test](docs/Development.md) · [Architecture](docs/Architecture.md)
 
 ## Why I built it
 
-One more log line seemed harmless. Apparently, every component I manage agreed. Before long, I was troubleshooting the logs I used to troubleshoot everything else.
-
-I wanted to keep those logs and leave more CPU and memory for my applications. I'm a bit of a performance junkie, so I built a collector in two languages, ran it three ways and raced it against Go.
+I manage a complex system, with multiple components, and a tonne of logs. Sometimes, the OTEL collector wasn't keeping up. I needed to keep those logs and leave more CPU and memory for my applications. I like more performance, so I built a collector in two languages, ran it three ways and benchmarked it against Go.
 
 ## Performance
 
@@ -36,4 +34,22 @@ Send a log from a second terminal in the same directory.
 curl -fsS -H 'Content-Type: application/json' --data-binary @log.json http://127.0.0.1:4318/v1/logs
 ```
 
-[Apache 2.0](LICENSE) · Free for commercial use · [Notices](NOTICE) · [Third-party licenses](THIRD_PARTY_NOTICES.md)
+## Source layout
+
+C++ and .NET each handle OTLP, batching, queues and retries. Both .NET 10 builds (JIT and NativeAOT) use the same managed core and call the shared C++ library for data processors and connectors.
+
+| Area | Start here |
+| --- | --- |
+| C++ collector | [cpp/app/collector_main.cpp](cpp/app/collector_main.cpp) → [cpp/src/collector.cpp](cpp/src/collector.cpp) |
+| .NET collector | [dotnet/src/OtelLite/Program.cs](dotnet/src/OtelLite/Program.cs) → [Pipeline/Collector.cs](dotnet/src/OtelLite/Pipeline/Collector.cs) |
+| Shared library | [Interop/NativeComponent.cs](dotnet/src/OtelLite/Interop/NativeComponent.cs) → [cpp/src/native.cpp](cpp/src/native.cpp) |
+| Tests | [C++](cpp/tests/) · [.NET](dotnet/tests/OtelLite.Tests/) · [Integration](bench/component_tests.py) |
+| Examples and benchmarks | [examples/](examples/) · [bench/](bench/) |
+
+## Releases
+
+Each push to `main` runs the [release workflow](.github/workflows/release.yml). Once all tests pass, it publishes [nine archives and SHA256SUMS](https://github.com/No-Zero-Core/OtelLite/releases) for Ubuntu 24.04 (x64 and ARM64) and macOS 26 (Apple Silicon).
+
+## License
+
+[Apache 2.0](LICENSE) permits free commercial use, modification and redistribution. See [NOTICE](NOTICE) and [third-party licenses](THIRD_PARTY_NOTICES.md).
